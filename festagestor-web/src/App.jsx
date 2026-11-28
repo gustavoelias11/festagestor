@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import LoginPage from './pages/LoginPage/LoginPage';
 import DashboardPage from './pages/DashboardPage/DashboardPage';
 import ItensPage from './pages/ItensPage/ItensPage';
+import ClientesPage from './pages/ClientesPage/ClientesPage';
 
 export function App() {
   return (
@@ -14,6 +15,8 @@ export function App() {
         <Route path="/dashboard" element={<DashboardPage />} />
 
         <Route path='/itens' element={<ItensPage />} />
+
+        <Route path='/clientes' element={<ClientesPage />} />
         
         {/* Qualquer outra URL digitada redireciona para a raiz */}
         <Route path="*" element={<Navigate to="/" />} />
