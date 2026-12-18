@@ -2,10 +2,12 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   AlertCircle,
+  Calendar,
   CalendarClock,
   CalendarDays,
   CheckCircle2,
   Clock,
+  List,
   Plus,
   Search,
   TrendingUp,
@@ -20,6 +22,7 @@ import {
   STATUS_ALUGUEL,
 } from "../../utils/aluguelUtils";
 import { AluguelCard } from "./components/AluguelCard";
+import { CalendarioAlugueis } from "./components/CalendarioAlugueis";
 
 function AluguelCardSkeleton() {
   return (
@@ -60,6 +63,9 @@ export default function AlugueisPage() {
   const [loading, setLoading] = useState(true);
   const [erroCarregamento, setErroCarregamento] = useState("");
   const [erroAcao, setErroAcao] = useState("");
+
+  // Modo de visualização: "lista" ou "calendario"
+  const [modoVisualizacao, setModoVisualizacao] = useState("lista");
 
   // Filtros
   const [abaAtiva, setAbaAtiva] = useState("todos");
@@ -123,12 +129,34 @@ export default function AlugueisPage() {
     }
   };
 
-  // Resumo rápido (KPIs) calculado com useMemo
+  // Resumo rápido (KPIs) calculado com useMemo, filtrando faturamento pelo mês atual (dia 1 a 30/31) ou período escolhido
   const estatisticas = useMemo(() => {
     let ativosOuFuturos = 0;
     let pendentes = 0;
     let finalizados = 0;
-    let totalContratadoValido = 0;
+    let faturamentoPeriodo = 0;
+
+    const agora = new Date();
+    const temFiltroDataCustomizado = Boolean(dataInicioFiltro || dataFimFiltro);
+
+    const inicioJanela = dataInicioFiltro
+      ? new Date(`${dataInicioFiltro}T00:00:00`)
+      : new Date(agora.getFullYear(), agora.getMonth(), 1, 0, 0, 0, 0);
+
+    const fimJanela = dataFimFiltro
+      ? new Date(`${dataFimFiltro}T23:59:59.999`)
+      : new Date(agora.getFullYear(), agora.getMonth() + 1, 0, 23, 59, 59, 999);
+
+    const nomeMesAtual = new Intl.DateTimeFormat("pt-BR", {
+      month: "short",
+      year: "numeric",
+    })
+      .format(agora)
+      .replace(".", "");
+
+    const rotuloFaturamento = temFiltroDataCustomizado
+      ? "Faturamento no Período"
+      : `Faturamento (${nomeMesAtual})`;
 
     for (const aluguel of alugueis) {
       if (aluguel.status === STATUS_ALUGUEL.PENDENTE) pendentes += 1;
@@ -139,11 +167,22 @@ export default function AlugueisPage() {
       ) {
         ativosOuFuturos += 1;
       }
+
       if (
         aluguel.status !== STATUS_ALUGUEL.CANCELADO &&
         aluguel.status !== STATUS_ALUGUEL.PENDENTE
       ) {
-        totalContratadoValido += Number(aluguel.valorTotal ?? 0);
+        const dataRef = new Date(aluguel.dataEntrega);
+        const dentroDoInicio =
+          !inicioJanela ||
+          (!Number.isNaN(dataRef.getTime()) && dataRef >= inicioJanela);
+        const dentroDoFim =
+          !fimJanela ||
+          (!Number.isNaN(dataRef.getTime()) && dataRef <= fimJanela);
+
+        if (dentroDoInicio && dentroDoFim) {
+          faturamentoPeriodo += Number(aluguel.valorTotal ?? 0);
+        }
       }
     }
 
@@ -151,10 +190,11 @@ export default function AlugueisPage() {
       ativosOuFuturos,
       pendentes,
       finalizados,
-      totalContratadoValido,
+      faturamentoPeriodo,
+      rotuloFaturamento,
       historicoTotal: alugueis.length - ativosOuFuturos,
     };
-  }, [alugueis]);
+  }, [alugueis, dataInicioFiltro, dataFimFiltro]);
 
   // Filtro e ordenação com useMemo
   const alugueisFiltrados = useMemo(() => {
@@ -259,11 +299,11 @@ export default function AlugueisPage() {
   };
 
   return (
-    <div className="flex min-h-screen bg-background text-foreground">
+    <div className="flex flex-col md:flex-row min-h-screen bg-background text-foreground">
       <Sidebar />
 
       <main className="flex-1 flex flex-col min-w-0 overflow-x-hidden">
-        <div className="p-8 flex-1 max-w-7xl mx-auto w-full">
+        <div className="p-4 sm:p-6 lg:p-8 flex-1 max-w-7xl mx-auto w-full">
           {/* Cabeçalho */}
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
             <div>
@@ -274,14 +314,44 @@ export default function AlugueisPage() {
                 Acompanhe os próximos eventos, gerencie status e consulte o histórico completo
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => navigate("/alugueis/novo")}
-              className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring bg-primary text-primary-foreground shadow hover:bg-primary/90 h-9 px-4 py-2 shrink-0 gap-2 cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-              Novo Aluguel
-            </button>
+            <div className="flex items-center gap-2.5 shrink-0 flex-wrap">
+              {/* Alternador Lista vs. Calendário */}
+              <div className="inline-flex rounded-lg border border-border bg-surface p-1 gap-1 shadow-xs">
+                <button
+                  type="button"
+                  onClick={() => setModoVisualizacao("lista")}
+                  className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+                    modoVisualizacao === "lista"
+                      ? "bg-primary text-primary-foreground shadow-xs"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  <List className="w-3.5 h-3.5" />
+                  Lista
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setModoVisualizacao("calendario")}
+                  className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+                    modoVisualizacao === "calendario"
+                      ? "bg-primary text-primary-foreground shadow-xs"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  <Calendar className="w-3.5 h-3.5" />
+                  Calendário
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => navigate("/alugueis/novo")}
+                className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring bg-primary text-primary-foreground shadow hover:bg-primary/90 h-9 px-4 py-2 shrink-0 gap-2 cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+                Novo Aluguel
+              </button>
+            </div>
           </div>
 
           {/* Resumo Rápido */}
@@ -332,10 +402,10 @@ export default function AlugueisPage() {
               <div className="rounded-xl border border-border bg-surface p-4 shadow-sm flex items-center justify-between">
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                    Receita Confirmada
+                    {estatisticas.rotuloFaturamento}
                   </p>
                   <p className="text-xl font-bold text-success mt-1">
-                    {formatarMoeda(estatisticas.totalContratadoValido)}
+                    {formatarMoeda(estatisticas.faturamentoPeriodo)}
                   </p>
                 </div>
                 <div className="bg-success/10 text-success p-2.5 rounded-lg">
@@ -483,13 +553,18 @@ export default function AlugueisPage() {
             </div>
           </div>
 
-          {/* Listagem */}
+          {/* Listagem ou Calendário */}
           {loading ? (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               {Array.from({ length: 4 }).map((_, index) => (
                 <AluguelCardSkeleton key={index} />
               ))}
             </div>
+          ) : modoVisualizacao === "calendario" ? (
+            <CalendarioAlugueis
+              alugueisFiltrados={alugueisFiltrados}
+              todosAlugueis={alugueis}
+            />
           ) : !erroCarregamento && alugueis.length === 0 ? (
             <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-surface py-16 px-4 text-center">
               <div className="bg-primary/10 p-3 rounded-full text-primary mb-3">

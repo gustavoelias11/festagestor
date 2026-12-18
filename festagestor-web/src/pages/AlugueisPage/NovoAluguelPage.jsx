@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import {
   AlertCircle,
@@ -43,6 +43,13 @@ function normalizarDataHoraLocal(valor) {
 
 export default function NovoAluguelPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const dataPreSelecionada = searchParams.get("data");
+  const dataValidaNaUrl =
+    dataPreSelecionada && /^\d{4}-\d{2}-\d{2}$/.test(dataPreSelecionada)
+      ? dataPreSelecionada
+      : null;
+
   const { buscarCep, buscandoCep, erroCep, resetarCep } = useCep();
 
   // Catálogos carregados sob demanda (Async Select)
@@ -73,8 +80,8 @@ export default function NovoAluguelPage() {
     formState: { errors },
   } = useForm({
     defaultValues: {
-      dataEntrega: "",
-      dataRetirada: "",
+      dataEntrega: dataValidaNaUrl ? `${dataValidaNaUrl}T09:00` : "",
+      dataRetirada: dataValidaNaUrl ? `${dataValidaNaUrl}T18:00` : "",
       valorFrete: "",
       valorAcrescimo: "",
       valorDesconto: "",
@@ -354,11 +361,11 @@ export default function NovoAluguelPage() {
   const endCliente = clienteSelecionado?.endereco;
 
   return (
-    <div className="flex min-h-screen bg-background text-foreground">
+    <div className="flex flex-col md:flex-row min-h-screen bg-background text-foreground">
       <Sidebar />
 
       <main className="flex-1 flex flex-col min-w-0 overflow-x-hidden">
-        <div className="p-8 flex-1 max-w-7xl mx-auto w-full">
+        <div className="p-4 sm:p-6 lg:p-8 flex-1 max-w-7xl mx-auto w-full">
           {/* Topo */}
           <div className="mb-6">
             <button
