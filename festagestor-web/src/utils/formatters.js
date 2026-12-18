@@ -38,6 +38,39 @@ export function formatarStatusItem(status) {
   return LABELS_STATUS_ITEM[status.toUpperCase()] ?? status.charAt(0).toUpperCase() + status.slice(1).toLowerCase();
 }
 
+export function formatarDataHora(valorIso) {
+  if (!valorIso) return "—";
+  const data = new Date(valorIso);
+  if (Number.isNaN(data.getTime())) return "—";
+  return new Intl.DateTimeFormat("pt-BR", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(data);
+}
+
+export function formatarDataCurta(valorIso) {
+  if (!valorIso) return "—";
+  const data = new Date(valorIso);
+  if (Number.isNaN(data.getTime())) return "—";
+  return new Intl.DateTimeFormat("pt-BR", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  }).format(data);
+}
+
+export function converterMoedaParaNumero(valorMascarado) {
+  if (typeof valorMascarado === "number") {
+    return Number.isFinite(valorMascarado) ? valorMascarado : 0;
+  }
+  const digitos = (valorMascarado ?? "").toString().replace(/\D/g, "");
+  if (!digitos) return 0;
+  return Number(digitos) / 100;
+}
+
 export function obterIniciais(nome) {
   if (!nome) return "?";
   const partes = nome.trim().split(/\s+/).filter(Boolean);
