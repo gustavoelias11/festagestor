@@ -1,5 +1,5 @@
 import { Link, NavLink, useNavigate } from "react-router-dom";
-import { LayoutDashboard, LogOut, Package, Users } from "lucide-react";
+import { CalendarDays, LayoutDashboard, LogOut, Package, Users } from "lucide-react";
 
 export function Sidebar() {
   const navigate = useNavigate();
@@ -34,6 +34,19 @@ export function Sidebar() {
       >
         <LayoutDashboard className="w-5 h-5" />
         Dashboard
+      </NavLink>
+      <NavLink
+        to="/alugueis"
+        className={({ isActive }) =>
+          `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
+            isActive
+              ? "bg-primary text-white shadow-md shadow-primary/20"
+              : "text-gray-500 hover:bg-gray-100 hover:text-foreground"
+          }`
+        }
+      >
+        <CalendarDays className="w-5 h-5" />
+        Aluguéis
       </NavLink>
       <NavLink
         to="/itens"

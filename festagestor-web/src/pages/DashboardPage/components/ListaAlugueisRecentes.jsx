@@ -1,4 +1,5 @@
-import { Banknote, MapPin } from "lucide-react";
+import { Link } from "react-router-dom";
+import { ArrowRight, Banknote, MapPin, Plus } from "lucide-react";
 import { formatarMoeda } from "../../../utils/formatters";
 
 export function ListaAlugueisRecentes({ alugueis, loading, onAluguelClick }) {
@@ -21,13 +22,31 @@ export function ListaAlugueisRecentes({ alugueis, loading, onAluguelClick }) {
 
   return (
     <div className="rounded-xl border border-gray-200 bg-white shadow-sm">
-      <div className="flex flex-col space-y-1.5 p-6 border-b border-gray-100">
-        <h3 className="font-semibold leading-none tracking-tight text-lg text-foreground">
-          Aluguéis Recentes
-        </h3>
-        <p className="text-sm text-gray-500 pt-1">
-          Os aluguéis mais recentes. Clique para gerenciar o status.
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-6 border-b border-gray-100">
+        <div className="space-y-1">
+          <h3 className="font-semibold leading-none tracking-tight text-lg text-foreground">
+            Aluguéis Recentes
+          </h3>
+          <p className="text-sm text-gray-500">
+            Os aluguéis mais recentes. Clique para gerenciar o status.
+          </p>
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          <Link
+            to="/alugueis"
+            className="inline-flex items-center gap-1.5 rounded-md border border-input bg-surface px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-accent transition-colors"
+          >
+            Ver todos
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+          <Link
+            to="/alugueis/novo"
+            className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90 transition-colors shadow-sm"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            Novo Aluguel
+          </Link>
+        </div>
       </div>
 
       <div className="p-6 pt-4">
