@@ -37,3 +37,49 @@ export function formatarStatusItem(status) {
   if (!status) return "Não definido";
   return LABELS_STATUS_ITEM[status.toUpperCase()] ?? status.charAt(0).toUpperCase() + status.slice(1).toLowerCase();
 }
+
+export function obterIniciais(nome) {
+  if (!nome) return "?";
+  const partes = nome.trim().split(/\s+/).filter(Boolean);
+  if (partes.length === 1) return partes[0].charAt(0).toUpperCase();
+  return (partes[0].charAt(0) + partes[partes.length - 1].charAt(0)).toUpperCase();
+}
+
+export function apenasDigitos(valor) {
+  return (valor ?? "").toString().replace(/\D/g, "");
+}
+
+export function validarCpf(cpfDigitado) {
+  const cpf = apenasDigitos(cpfDigitado);
+  if (cpf.length !== 11 || /^(\d)\1{10}$/.test(cpf)) return false;
+
+  const calcularDigito = (base, pesoInicial) => {
+    const soma = base
+      .split("")
+      .reduce((acc, numero, index) => acc + Number(numero) * (pesoInicial - index), 0);
+    const resto = (soma * 10) % 11;
+    return resto === 10 ? 0 : resto;
+  };
+
+  const primeiroDigito = calcularDigito(cpf.slice(0, 9), 10);
+  const segundoDigito = calcularDigito(cpf.slice(0, 10), 11);
+
+  return primeiroDigito === Number(cpf[9]) && segundoDigito === Number(cpf[10]);
+}
+
+/**
+ * Normaliza os erros retornados pela API (lista de campos ou { mensagem }) em uma lista de textos.
+ */
+export function normalizarErrosBackend(errosBackend) {
+  if (!errosBackend) return [];
+  if (Array.isArray(errosBackend)) {
+    return errosBackend.map((erro, index) => ({
+      id: erro.campo ?? index,
+      texto: erro.campo ? `O campo ${erro.campo}: ${erro.mensagem}` : String(erro.mensagem ?? erro),
+    }));
+  }
+  if (typeof errosBackend === "object" && errosBackend.mensagem) {
+    return [{ id: "mensagem", texto: errosBackend.mensagem }];
+  }
+  return [{ id: "erro", texto: String(errosBackend) }];
+}

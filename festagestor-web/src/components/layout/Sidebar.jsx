@@ -1,5 +1,5 @@
 import { Link, NavLink, useNavigate } from "react-router-dom";
-import { LayoutDashboard, LogOut, Package } from "lucide-react";
+import { LayoutDashboard, LogOut, Package, Users } from "lucide-react";
 
 export function Sidebar() {
   const navigate = useNavigate();
@@ -47,6 +47,19 @@ export function Sidebar() {
       >
         <Package className="w-5 h-5" />
         Itens
+      </NavLink>
+      <NavLink
+        to="/clientes"
+        className={({ isActive }) =>
+          `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
+            isActive
+              ? "bg-primary text-white shadow-md shadow-primary/20"
+              : "text-gray-500 hover:bg-gray-100 hover:text-foreground"
+          }`
+        }
+      >
+        <Users className="w-5 h-5" />
+        Clientes
       </NavLink>
 
       <div className="p-4 border-t border-gray-100 mt-auto">
