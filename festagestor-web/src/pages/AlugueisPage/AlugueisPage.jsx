@@ -2,10 +2,12 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   AlertCircle,
+  Calendar,
   CalendarClock,
   CalendarDays,
   CheckCircle2,
   Clock,
+  List,
   Plus,
   Search,
   TrendingUp,
@@ -20,6 +22,7 @@ import {
   STATUS_ALUGUEL,
 } from "../../utils/aluguelUtils";
 import { AluguelCard } from "./components/AluguelCard";
+import { CalendarioAlugueis } from "./components/CalendarioAlugueis";
 
 function AluguelCardSkeleton() {
   return (
@@ -60,6 +63,9 @@ export default function AlugueisPage() {
   const [loading, setLoading] = useState(true);
   const [erroCarregamento, setErroCarregamento] = useState("");
   const [erroAcao, setErroAcao] = useState("");
+
+  // Modo de visualização: "lista" ou "calendario"
+  const [modoVisualizacao, setModoVisualizacao] = useState("lista");
 
   // Filtros
   const [abaAtiva, setAbaAtiva] = useState("todos");
@@ -308,14 +314,44 @@ export default function AlugueisPage() {
                 Acompanhe os próximos eventos, gerencie status e consulte o histórico completo
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => navigate("/alugueis/novo")}
-              className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring bg-primary text-primary-foreground shadow hover:bg-primary/90 h-9 px-4 py-2 shrink-0 gap-2 cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-              Novo Aluguel
-            </button>
+            <div className="flex items-center gap-2.5 shrink-0 flex-wrap">
+              {/* Alternador Lista vs. Calendário */}
+              <div className="inline-flex rounded-lg border border-border bg-surface p-1 gap-1 shadow-xs">
+                <button
+                  type="button"
+                  onClick={() => setModoVisualizacao("lista")}
+                  className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+                    modoVisualizacao === "lista"
+                      ? "bg-primary text-primary-foreground shadow-xs"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  <List className="w-3.5 h-3.5" />
+                  Lista
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setModoVisualizacao("calendario")}
+                  className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+                    modoVisualizacao === "calendario"
+                      ? "bg-primary text-primary-foreground shadow-xs"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  <Calendar className="w-3.5 h-3.5" />
+                  Calendário
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => navigate("/alugueis/novo")}
+                className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring bg-primary text-primary-foreground shadow hover:bg-primary/90 h-9 px-4 py-2 shrink-0 gap-2 cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+                Novo Aluguel
+              </button>
+            </div>
           </div>
 
           {/* Resumo Rápido */}
@@ -517,13 +553,18 @@ export default function AlugueisPage() {
             </div>
           </div>
 
-          {/* Listagem */}
+          {/* Listagem ou Calendário */}
           {loading ? (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               {Array.from({ length: 4 }).map((_, index) => (
                 <AluguelCardSkeleton key={index} />
               ))}
             </div>
+          ) : modoVisualizacao === "calendario" ? (
+            <CalendarioAlugueis
+              alugueisFiltrados={alugueisFiltrados}
+              todosAlugueis={alugueis}
+            />
           ) : !erroCarregamento && alugueis.length === 0 ? (
             <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-surface py-16 px-4 text-center">
               <div className="bg-primary/10 p-3 rounded-full text-primary mb-3">

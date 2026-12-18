@@ -7,8 +7,10 @@ import {
   Check,
   CheckCircle2,
   Clock,
+  ExternalLink,
   FileText,
   MapPin,
+  Navigation,
   Package,
   Plus,
   X,
@@ -25,6 +27,7 @@ import {
 import {
   calcularDuracaoEvento,
   formatarStatusAluguel,
+  gerarUrlGoogleMaps,
   obterEstiloBadgeStatusAluguel,
   obterSituacaoTemporalAluguel,
   obterTransicoesPermitidasAluguel,
@@ -192,6 +195,7 @@ export default function DetalheAluguelPage() {
   };
 
   const endereco = aluguel?.endereco ?? {};
+  const urlMaps = gerarUrlGoogleMaps(endereco);
 
   return (
     <div className="flex flex-col md:flex-row min-h-screen bg-background text-foreground">
@@ -458,10 +462,24 @@ export default function DetalheAluguelPage() {
                   </section>
 
                   <section className="rounded-xl border border-border bg-surface p-6 shadow-sm space-y-4">
-                    <h2 className="text-sm font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
-                      <MapPin className="w-4 h-4 text-primary" />
-                      Local de Entrega
-                    </h2>
+                    <div className="flex items-center justify-between gap-2">
+                      <h2 className="text-sm font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
+                        <MapPin className="w-4 h-4 text-primary" />
+                        Local de Entrega
+                      </h2>
+                      {urlMaps && (
+                        <a
+                          href={urlMaps}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 rounded-md border border-primary/30 bg-primary/5 px-2.5 py-1 text-xs font-semibold text-primary hover:bg-primary hover:text-white transition-colors"
+                        >
+                          <Navigation className="w-3.5 h-3.5" />
+                          Abrir Rota
+                          <ExternalLink className="w-3 h-3 opacity-75" />
+                        </a>
+                      )}
+                    </div>
 
                     <div className="rounded-lg bg-surface-muted/60 border border-border/60 p-3.5 space-y-1 text-sm">
                       <p className="font-semibold text-foreground">
