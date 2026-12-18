@@ -62,6 +62,16 @@ export function formatarDataCurta(valorIso) {
   }).format(data);
 }
 
+export function formatarHora(valorIso) {
+  if (!valorIso) return "—";
+  const data = new Date(valorIso);
+  if (Number.isNaN(data.getTime())) return "—";
+  return new Intl.DateTimeFormat("pt-BR", {
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(data);
+}
+
 export function converterMoedaParaNumero(valorMascarado) {
   if (typeof valorMascarado === "number") {
     return Number.isFinite(valorMascarado) ? valorMascarado : 0;

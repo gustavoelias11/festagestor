@@ -310,3 +310,255 @@ export function mapearOcupacaoItensNoPeriodo(
 
   return mapa;
 }
+
+/**
+ * Converte um Date ou string ISO para chave local YYYY-MM-DD (sem desvio de fuso UTC).
+ */
+export function paraChaveDataLocal(entrada) {
+  if (!entrada) return "";
+  const data = entrada instanceof Date ? entrada : new Date(entrada);
+  if (Number.isNaN(data.getTime())) return "";
+  const ano = data.getFullYear();
+  const mes = String(data.getMonth() + 1).padStart(2, "0");
+  const dia = String(data.getDate()).padStart(2, "0");
+  return `${ano}-${mes}-${dia}`;
+}
+
+/**
+ * Gera URL universal gratuita do Google Maps para traçar rota até o endereço do evento.
+ * No desktop abre no navegador; no celular abre direto o app do Google Maps / GPS.
+ */
+export function gerarUrlGoogleMaps(endereco) {
+  if (!endereco) return null;
+  const linhaRua = [endereco.logradouro, endereco.numero]
+    .filter(Boolean)
+    .join(", ");
+  const cidadeUf = [endereco.cidade, endereco.uf].filter(Boolean).join(" - ");
+  const partes = [linhaRua, endereco.bairro, cidadeUf, endereco.cep].filter(
+    (p) => p && String(p).trim().length > 0,
+  );
+
+  if (partes.length === 0) return null;
+  const destino = encodeURIComponent(partes.join(", "));
+  return `https://www.google.com/maps/dir/?api=1&destination=${destino}`;
+}
+
+/**
+ * Gera a linha cronológica de missões operacionais (Entregas/Montagens e Retiradas)
+ * para uma data específica (YYYY-MM-DD).
+ */
+export function gerarParadasRoteiroDia(alugueis = [], chaveDataAlvo) {
+  if (!chaveDataAlvo) return [];
+  const paradas = [];
+
+  for (const aluguel of alugueis) {
+    if (aluguel.status === STATUS_ALUGUEL.CANCELADO) continue;
+
+    const chaveEntrega = paraChaveDataLocal(aluguel.dataEntrega);
+    const chaveRetirada = paraChaveDataLocal(aluguel.dataRetirada);
+
+    if (chaveEntrega === chaveDataAlvo) {
+      const concluida =
+        aluguel.status === STATUS_ALUGUEL.MONTADO ||
+        aluguel.status === STATUS_ALUGUEL.FINALIZADO;
+
+      let acaoRapida = null;
+      if (aluguel.status === STATUS_ALUGUEL.PENDENTE) {
+        acaoRapida = {
+          novoStatus: STATUS_ALUGUEL.CONFIRMADO,
+          label: "Confirmar Reserva",
+          descricao: "Confirma o contrato antes de sair para a entrega.",
+          variante: "confirmed",
+          destrutiva: false,
+        };
+      } else if (aluguel.status === STATUS_ALUGUEL.CONFIRMADO) {
+        acaoRapida = {
+          novoStatus: STATUS_ALUGUEL.MONTADO,
+          label: "Marcar como Montado",
+          descricao:
+            "Confirma que os itens foram entregues e montados no local (itens passam para Alugado).",
+          variante: "primary",
+          destrutiva: false,
+        };
+      }
+
+      paradas.push({
+        idParada: `entrega-${aluguel.id}`,
+        tipo: "ENTREGA",
+        tituloMissao: "Entrega e Montagem",
+        horarioIso: aluguel.dataEntrega,
+        concluida,
+        rotuloConcluida: "Montagem concluída",
+        acaoRapida,
+        aluguel,
+      });
+    }
+
+    if (chaveRetirada === chaveDataAlvo) {
+      const concluida = aluguel.status === STATUS_ALUGUEL.FINALIZADO;
+
+      let acaoRapida = null;
+      if (
+        aluguel.status === STATUS_ALUGUEL.MONTADO ||
+        aluguel.status === STATUS_ALUGUEL.CONFIRMADO
+      ) {
+        acaoRapida = {
+          novoStatus: STATUS_ALUGUEL.FINALIZADO,
+          label: "Concluir Retirada",
+          descricao:
+            "Confirma o recolhimento dos itens no local e finaliza o contrato (itens voltam para Disponível).",
+          variante: "success",
+          destrutiva: false,
+        };
+      }
+
+      paradas.push({
+        idParada: `retirada-${aluguel.id}`,
+        tipo: "RETIRADA",
+        tituloMissao: "Retirada e Desmontagem",
+        horarioIso: aluguel.dataRetirada,
+        concluida,
+        rotuloConcluida: "Retirada finalizada",
+        acaoRapida,
+        aluguel,
+      });
+    }
+  }
+
+  return paradas.sort((a, b) => {
+    const tA = new Date(a.horarioIso).getTime() || 0;
+    const tB = new Date(b.horarioIso).getTime() || 0;
+    if (tA !== tB) return tA - tB;
+    return a.tipo === "ENTREGA" ? -1 : 1;
+  });
+}
+
+/**
+ * Encontra a próxima parada operacional futura (entrega ou retirada pendente)
+ * a partir de uma data de referência, útil quando o dia selecionado está livre.
+ */
+export function encontrarProximaOperacaoAgendada(
+  alugueis = [],
+  dataReferencia = new Date(),
+) {
+  let candidata = null;
+  const refMs = dataReferencia.getTime();
+
+  for (const aluguel of alugueis) {
+    if (
+      aluguel.status === STATUS_ALUGUEL.CANCELADO ||
+      aluguel.status === STATUS_ALUGUEL.FINALIZADO
+    ) {
+      continue;
+    }
+
+    const entrega = new Date(aluguel.dataEntrega);
+    if (
+      !Number.isNaN(entrega.getTime()) &&
+      entrega.getTime() >= refMs &&
+      aluguel.status !== STATUS_ALUGUEL.MONTADO
+    ) {
+      if (!candidata || entrega.getTime() < candidata.data.getTime()) {
+        candidata = {
+          tipo: "Entrega",
+          data: entrega,
+          chaveData: paraChaveDataLocal(entrega),
+          aluguel,
+        };
+      }
+    }
+
+    const retirada = new Date(aluguel.dataRetirada);
+    if (!Number.isNaN(retirada.getTime()) && retirada.getTime() >= refMs) {
+      if (!candidata || retirada.getTime() < candidata.data.getTime()) {
+        candidata = {
+          tipo: "Retirada",
+          data: retirada,
+          chaveData: paraChaveDataLocal(retirada),
+          aluguel,
+        };
+      }
+    }
+  }
+
+  return candidata;
+}
+
+/**
+ * Gera as células (Dom..Sáb) de um mês específico para exibição no Calendário Visual,
+ * já agrupando os eventos que passam por cada dia.
+ */
+export function gerarGradeCalendarioMensal(ano, mesZeroIndex, alugueis = []) {
+  const primeiroDiaMes = new Date(ano, mesZeroIndex, 1);
+  const ultimoDiaMes = new Date(ano, mesZeroIndex + 1, 0);
+
+  const deslocamentoInicio = primeiroDiaMes.getDay(); // 0 = Domingo
+  const totalDiasGrade =
+    Math.ceil((deslocamentoInicio + ultimoDiaMes.getDate()) / 7) * 7;
+
+  const chaveHoje = paraChaveDataLocal(new Date());
+  const celulas = [];
+
+  for (let i = 0; i < totalDiasGrade; i += 1) {
+    const dataCelula = new Date(ano, mesZeroIndex, 1 - deslocamentoInicio + i);
+    const chaveData = paraChaveDataLocal(dataCelula);
+    const inicioDia = new Date(
+      dataCelula.getFullYear(),
+      dataCelula.getMonth(),
+      dataCelula.getDate(),
+      0,
+      0,
+      0,
+      0,
+    );
+    const fimDia = new Date(
+      dataCelula.getFullYear(),
+      dataCelula.getMonth(),
+      dataCelula.getDate(),
+      23,
+      59,
+      59,
+      999,
+    );
+
+    const eventosDoDia = [];
+    for (const aluguel of alugueis) {
+      const entrega = new Date(aluguel.dataEntrega);
+      const retirada = new Date(aluguel.dataRetirada);
+      if (Number.isNaN(entrega.getTime()) || Number.isNaN(retirada.getTime())) {
+        continue;
+      }
+
+      if (entrega <= fimDia && retirada >= inicioDia) {
+        const ehDiaEntrega = paraChaveDataLocal(entrega) === chaveData;
+        const ehDiaRetirada = paraChaveDataLocal(retirada) === chaveData;
+
+        let etapaNoDia = "em_evento";
+        if (ehDiaEntrega && ehDiaRetirada) etapaNoDia = "bate_volta";
+        else if (ehDiaEntrega) etapaNoDia = "entrega";
+        else if (ehDiaRetirada) etapaNoDia = "retirada";
+
+        eventosDoDia.push({
+          aluguel,
+          etapaNoDia,
+          horarioOrdenacao: ehDiaRetirada && !ehDiaEntrega ? retirada : entrega,
+        });
+      }
+    }
+
+    eventosDoDia.sort(
+      (a, b) => a.horarioOrdenacao.getTime() - b.horarioOrdenacao.getTime(),
+    );
+
+    celulas.push({
+      chaveData,
+      numeroDia: dataCelula.getDate(),
+      data: dataCelula,
+      ehMesAtual: dataCelula.getMonth() === mesZeroIndex,
+      ehHoje: chaveData === chaveHoje,
+      eventos: eventosDoDia,
+    });
+  }
+
+  return celulas;
+}
