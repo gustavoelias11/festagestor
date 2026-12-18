@@ -82,11 +82,11 @@ export default function DashboardPage() {
   }, [navigate]);
 
   return (
-    <div className="flex min-h-screen bg-background text-foreground">
+    <div className="flex flex-col md:flex-row min-h-screen bg-background text-foreground">
       <Sidebar />
 
       <main className="flex-1 flex flex-col min-w-0 overflow-x-hidden">
-        <div className="p-8 flex-1 max-w-7xl mx-auto w-full">
+        <div className="p-4 sm:p-6 lg:p-8 flex-1 max-w-7xl mx-auto w-full">
           <div className="mb-8">
             <h1 className="text-3xl font-bold tracking-tight text-foreground">
               Dashboard

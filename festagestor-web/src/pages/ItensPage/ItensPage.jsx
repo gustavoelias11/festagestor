@@ -233,9 +233,9 @@ export default function ItensPage() {
   };
 
   return (
-    <div className="flex min-h-screen bg-background text-foreground">
+    <div className="flex flex-col md:flex-row min-h-screen bg-background text-foreground">
       <Sidebar />
-      <div className="p-8 flex-1 max-w-7xl mx-auto w-full min-w-0">
+      <div className="p-4 sm:p-6 lg:p-8 flex-1 max-w-7xl mx-auto w-full min-w-0">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
           <div>
             <h1 className="text-3xl font-bold tracking-tight text-foreground">
