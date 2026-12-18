@@ -123,12 +123,34 @@ export default function AlugueisPage() {
     }
   };
 
-  // Resumo rápido (KPIs) calculado com useMemo
+  // Resumo rápido (KPIs) calculado com useMemo, filtrando faturamento pelo mês atual (dia 1 a 30/31) ou período escolhido
   const estatisticas = useMemo(() => {
     let ativosOuFuturos = 0;
     let pendentes = 0;
     let finalizados = 0;
-    let totalContratadoValido = 0;
+    let faturamentoPeriodo = 0;
+
+    const agora = new Date();
+    const temFiltroDataCustomizado = Boolean(dataInicioFiltro || dataFimFiltro);
+
+    const inicioJanela = dataInicioFiltro
+      ? new Date(`${dataInicioFiltro}T00:00:00`)
+      : new Date(agora.getFullYear(), agora.getMonth(), 1, 0, 0, 0, 0);
+
+    const fimJanela = dataFimFiltro
+      ? new Date(`${dataFimFiltro}T23:59:59.999`)
+      : new Date(agora.getFullYear(), agora.getMonth() + 1, 0, 23, 59, 59, 999);
+
+    const nomeMesAtual = new Intl.DateTimeFormat("pt-BR", {
+      month: "short",
+      year: "numeric",
+    })
+      .format(agora)
+      .replace(".", "");
+
+    const rotuloFaturamento = temFiltroDataCustomizado
+      ? "Faturamento no Período"
+      : `Faturamento (${nomeMesAtual})`;
 
     for (const aluguel of alugueis) {
       if (aluguel.status === STATUS_ALUGUEL.PENDENTE) pendentes += 1;
@@ -139,11 +161,22 @@ export default function AlugueisPage() {
       ) {
         ativosOuFuturos += 1;
       }
+
       if (
         aluguel.status !== STATUS_ALUGUEL.CANCELADO &&
         aluguel.status !== STATUS_ALUGUEL.PENDENTE
       ) {
-        totalContratadoValido += Number(aluguel.valorTotal ?? 0);
+        const dataRef = new Date(aluguel.dataEntrega);
+        const dentroDoInicio =
+          !inicioJanela ||
+          (!Number.isNaN(dataRef.getTime()) && dataRef >= inicioJanela);
+        const dentroDoFim =
+          !fimJanela ||
+          (!Number.isNaN(dataRef.getTime()) && dataRef <= fimJanela);
+
+        if (dentroDoInicio && dentroDoFim) {
+          faturamentoPeriodo += Number(aluguel.valorTotal ?? 0);
+        }
       }
     }
 
@@ -151,10 +184,11 @@ export default function AlugueisPage() {
       ativosOuFuturos,
       pendentes,
       finalizados,
-      totalContratadoValido,
+      faturamentoPeriodo,
+      rotuloFaturamento,
       historicoTotal: alugueis.length - ativosOuFuturos,
     };
-  }, [alugueis]);
+  }, [alugueis, dataInicioFiltro, dataFimFiltro]);
 
   // Filtro e ordenação com useMemo
   const alugueisFiltrados = useMemo(() => {
@@ -332,10 +366,10 @@ export default function AlugueisPage() {
               <div className="rounded-xl border border-border bg-surface p-4 shadow-sm flex items-center justify-between">
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                    Receita Confirmada
+                    {estatisticas.rotuloFaturamento}
                   </p>
                   <p className="text-xl font-bold text-success mt-1">
-                    {formatarMoeda(estatisticas.totalContratadoValido)}
+                    {formatarMoeda(estatisticas.faturamentoPeriodo)}
                   </p>
                 </div>
                 <div className="bg-success/10 text-success p-2.5 rounded-lg">
