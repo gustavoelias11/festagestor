@@ -10,27 +10,27 @@ import {
   Phone,
   Truck,
 } from "lucide-react";
-import { Sidebar } from "../../../components/layout/Sidebar";
-import { ComboboxSelect } from "../../../components/ui/ComboboxSelect";
-import { MaskedInput } from "../../../components/ui/MaskedInput";
-import { useCep } from "../../../hooks/useCep";
-import { aluguelService } from "../../../services/aluguelService";
-import { clienteService } from "../../../services/clienteService";
-import { itemService } from "../../../services/itemService";
+import { Sidebar } from "../../components/layout/Sidebar";
+import { ComboboxSelect } from "../../components/ui/ComboboxSelect";
+import { MaskedInput } from "../../components/ui/MaskedInput";
+import { useCep } from "../../hooks/useCep";
+import { aluguelService } from "../../services/aluguelService";
+import { clienteService } from "../../services/clienteService";
+import { itemService } from "../../services/itemService";
 import {
   apenasDigitos,
   mascararMoeda,
   normalizarErrosBackend,
   obterIniciais,
-} from "../../../utils/formatters";
-import { MASCARAS } from "../../../utils/mascaras";
+} from "../../utils/formatters";
+import { MASCARAS } from "../../utils/mascaras";
 import {
   calcularDuracaoEvento,
   calcularTotaisAluguel,
   mapearOcupacaoItensNoPeriodo,
-} from "../../../utils/aluguelUtils";
-import { CestaItensAluguel } from "../components/CestaItensAluguel";
-import { ResumoFinanceiroAluguel } from "../components/ResumoFinanceiroAluguel";
+} from "../../utils/aluguelUtils";
+import { CestaItensAluguel } from "./components/CestaItensAluguel";
+import { ResumoFinanceiroAluguel } from "./components/ResumoFinanceiroAluguel";
 
 const classesInput =
   "h-10 w-full rounded-md border border-input bg-surface px-3 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary read-only:bg-surface-muted";
@@ -97,7 +97,7 @@ export default function NovoAluguelPage() {
   const valorFrete = valoresAssistidos.valorFrete ?? "";
   const valorAcrescimo = valoresAssistidos.valorAcrescimo ?? "";
   const valorDesconto = valoresAssistidos.valorDesconto ?? "";
-  const enderecoForm = valoresAssistidos.endereco ?? {};
+  const enderecoObservado = valoresAssistidos.endereco;
 
   // Carrega aluguéis existentes em background apenas para sinalizar conflitos de data preventivamente
   useEffect(() => {
@@ -197,6 +197,7 @@ export default function NovoAluguelPage() {
 
   const enderecoCustomizadoValido = useMemo(() => {
     if (usarEnderecoCliente) return true;
+    const enderecoForm = enderecoObservado ?? {};
     return (
       apenasDigitos(enderecoForm.cep).length === 8 &&
       (enderecoForm.logradouro ?? "").trim().length > 0 &&
@@ -205,7 +206,7 @@ export default function NovoAluguelPage() {
       (enderecoForm.cidade ?? "").trim().length > 0 &&
       /^[A-Za-z]{2}$/.test((enderecoForm.uf ?? "").trim())
     );
-  }, [usarEnderecoCliente, enderecoForm]);
+  }, [usarEnderecoCliente, enderecoObservado]);
 
   const possuiConflitoCertoNaCesta = useMemo(
     () =>
